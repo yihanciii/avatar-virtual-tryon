@@ -1,0 +1,33 @@
+[project]
+name = "avatar-virtual-tryon"
+version = "0.1.0"
+description = "Avatar-based virtual try-on with a CatVTON-style diffusion model"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]",
+    "torch",
+    "diffusers",
+    "accelerate",
+    "transformers",
+    "huggingface-hub",
+    "pillow",
+    "numpy",
+]
+
+[dependency-groups]
+train = [
+    "torchmetrics[image]",
+    "torch-fidelity",
+    "matplotlib",
+    "pandas",
+    "tabulate",
+]
+
+# CPU-only torch inside the Linux Docker image (keeps the image small)
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
