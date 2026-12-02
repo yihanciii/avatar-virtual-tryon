@@ -1,0 +1,6 @@
+.venv
+data/vitonhd
+checkpoints
+results
+outputs
+notebooks
