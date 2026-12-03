@@ -34,7 +34,7 @@ for split, n in [("train", args.n_train), ("test", args.n_test)]:
         garment = fit_garment(Image.open(f"{args.src}/{split}/cloth/{name}"))
         person.save(f"{args.out}/{split}/image/{name}")
         garment.save(f"{args.out}/{split}/cloth/{name}")
-        masker(person, "upper").save(f"{args.out}/{split}/mask/{name.replace('.jpg', '.png')}")
+        masker(person).save(f"{args.out}/{split}/mask/{name.replace('.jpg', '.png')}")
 
     with open(f"{args.out}/{split}.txt", "w") as f:
         f.write("\n".join(names))

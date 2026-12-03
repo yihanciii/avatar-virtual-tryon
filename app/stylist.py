@@ -1,4 +1,4 @@
-"""AI stylist: an LLM turns a free-text request into one garment, and a fast diffusion model draws it."""
+"""AI stylist: an LLM turns a free-text request into one top, and a fast diffusion model draws it."""
 import torch
 from diffusers import AutoPipelineForText2Image
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -8,15 +8,15 @@ from app.tryon_model import fit_garment
 LLM_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 GARMENT_MODEL = "stabilityai/sd-turbo"
 
-SYSTEM_PROMPT = ("You are a fashion stylist. Suggest one garment for the request. Reply in exactly three lines:\n"
-                 "Type: dress or top\nGarment: a short product description, under 12 words\nTip: one styling tip")
+SYSTEM_PROMPT = ("You are a fashion stylist. Suggest one top (shirt, blouse, t-shirt or sweater) for the request. "
+                 "Reply in exactly two lines:\nGarment: a short product description, under 12 words\n"
+                 "Tip: one styling tip")
 # one worked example: a 0.5B model follows the format far more reliably with it (few-shot prompting)
-EXAMPLE = [{"role": "user", "content": "a dress for a beach party"},
-           {"role": "assistant", "content": "Type: dress\nGarment: turquoise floral sundress with thin straps\n"
-                                            "Tip: add flat sandals and a straw hat"}]
+EXAMPLE = [{"role": "user", "content": "something for a beach party"},
+           {"role": "assistant", "content": "Garment: white linen short-sleeve shirt with a relaxed fit\n"
+                                            "Tip: wear it open over a tank top with light shorts"}]
 GARMENT_PROMPT = ("{}, front view on an invisible mannequin, e-commerce product photo, centered, "
                   "plain white background, no person")
-TOP_WORDS = ["top", "shirt", "blouse", "sweater", "t-shirt", "tee", "jacket", "blazer", "cardigan", "hoodie"]
 
 
 def parse_reply(text, request=""):
@@ -25,14 +25,9 @@ def parse_reply(text, request=""):
         if ":" in line:
             key, value = line.split(":", 1)
             fields[key.strip(" *#-").lower()] = value.strip(" *")  # the LLM sometimes adds markdown
-    # if the format was ignored, fall back to the first sentence and to keywords
+    # if the format was ignored, fall back to the first sentence
     garment = fields.get("garment") or " ".join(text.split(".")[0].split()[:12]) or request
-    kind = fields.get("type") or garment + " " + request
-    return {
-        "type": "upper" if any(w in kind.lower() for w in TOP_WORDS) else "overall",
-        "garment": garment,
-        "tip": fields.get("tip", ""),
-    }
+    return {"garment": garment, "tip": fields.get("tip", "")}
 
 
 class Stylist:

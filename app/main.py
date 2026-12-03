@@ -16,7 +16,7 @@ from app.tryon_model import TryOnPipeline, fit_person, load_models
 DATA = "data"
 RESULTS = "outputs"
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-WEIGHTS = os.getenv("TRYON_WEIGHTS", "mix")  # or a path to checkpoints/finetuned.pt
+WEIGHTS = os.getenv("TRYON_WEIGHTS", "checkpoints/finetuned.pt")  # our model; "vitonhd" = official CatVTON
 USE_STYLIST = os.getenv("STYLIST", "1") == "1"  # the stylist needs about 4 GB more memory
 
 app = FastAPI(title="Avatar Virtual Try-On")
@@ -48,19 +48,19 @@ class AvatarChoice(BaseModel):
 
 
 class TryOnRequest(AvatarChoice):
-    garment_id: str = "dress_0"
+    garment_id: str = "top_0"
 
 
 class StylistRequest(AvatarChoice):
-    request: str = "a dress for a summer garden wedding"
+    request: str = "a top for a summer garden party"
 
 
-def run_tryon(choice, garment, cloth_type):
+def run_tryon(choice, garment):
     avatar_id = f"{choice.body}_{choice.skin}_{choice.hair_length}_{choice.hair_color}"
     if avatar_id not in avatars:
         raise HTTPException(404, "unknown avatar")
     person = Image.open(f"{DATA}/avatars/{avatar_id}.png")
-    mask = Image.open(f"{DATA}/avatars/{avatar_id}_{cloth_type}_mask.png")
+    mask = Image.open(f"{DATA}/avatars/{avatar_id}_mask.png")
 
     with lock:
         result, scores = best_of_n(pipe, reward, person, garment, mask, n=choice.candidates, seed=choice.seed,
@@ -100,7 +100,7 @@ def try_on(request: TryOnRequest):
     if request.garment_id not in garments:
         raise HTTPException(404, "unknown garment")
     garment = Image.open(f"{DATA}/garments/{request.garment_id}.png")
-    return run_tryon(request, garment, garments[request.garment_id]["type"]) | {"garment": request.garment_id}
+    return run_tryon(request, garment) | {"garment": request.garment_id}
 
 
 @app.post("/stylist")
@@ -110,7 +110,7 @@ def style_me(request: StylistRequest):
     with lock:
         suggestion = stylist.suggest(request.request)
         garment = garment_generator(suggestion["garment"], seed=request.seed)
-    result = run_tryon(request, garment, suggestion["type"])
+    result = run_tryon(request, garment)
     garment.save(f"{RESULTS}/{result['result_id']}_garment.png")
     return result | suggestion | {"garment_url": f"/results/{result['result_id']}_garment"}
 

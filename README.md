@@ -2,8 +2,11 @@
 
 Applied Generative AI final project. Xiaoxuan Fan (xf2305), Xueying Zhang (xz3505), Yihan Wang (yw4669)
 
-Users pick an avatar (body shape, skin tone, hair length and color) and a garment, or describe what they want in words,
-and the API returns an image of that avatar wearing the garment. No personal photo is needed.
+Users pick an avatar (body shape, skin tone, hair length and color) and a top, or describe what they want in words,
+and the API returns an image of that avatar wearing it. No personal photo is needed.
+
+Scope: tops only. Our model is trained on VITON-HD, which has upper-body garments only, so the app
+shows what the model was trained for.
 
 | Part | What it does | Course module |
 |---|---|---|
@@ -12,8 +15,8 @@ and the API returns an image of that avatar wearing the garment. No personal pho
 | VAE upper bound | Encode and decode the real photo only, to see how much error the VAE alone adds | 5 (VAE) |
 | Sampling ablation | DDIM steps and guidance scale against quality and speed | 8 |
 | Best-of-N with a reward model | Several candidates per request; CLIP similarity between garment and try-on area picks the best | 11 (reward modeling) |
-| AI stylist | A small LLM (Qwen2.5-0.5B-Instruct) turns a text request into a garment; SD-Turbo draws it; the avatar tries it on | 9 (LLMs) |
-| Avatars | 108 front-facing avatars (3 body shapes × 3 skin tones × 3 hair lengths × 4 hair colors), masks precomputed with SegFormer | |
+| AI stylist | A small LLM (Qwen2.5-0.5B-Instruct) turns a text request into a top; SD-Turbo draws it; the avatar tries it on | 9 (LLMs) |
+| Avatars | 108 half-body, front-facing avatars (3 body shapes × 3 skin tones × 3 hair lengths × 4 hair colors), framed like the VITON-HD photos; masks precomputed with SegFormer | |
 
 ## Repository
 
@@ -29,14 +32,14 @@ scripts/
   train.py          fine-tuning loop
   evaluate.py       FID, KID, SSIM, LPIPS on 200 held-out pairs (also the VAE upper bound)
   ablation.py       steps, guidance and Best-of-N on 50 pairs
-  make_avatars.py   resize the avatars in data/avatars_src and precompute their masks
-  make_garments.py  garment catalog
-  demo.py           avatar grid, Best-of-N and stylist figures
+  make_avatars.py   crop and resize the avatars in data/avatars_src and precompute their masks
+  make_garments.py  catalog of 12 real VITON-HD tops
+  demo.py           ours vs official on avatars, Best-of-N and stylist figures
   make_figures.py   loss curve, comparison grid, ablation plot, tables
 notebooks/
   kaggle_gpu.ipynb  runs all GPU steps in order
 data/avatars_src.zip  the 108 source avatars
-data/assets.zip       prepared avatars, masks and garments used by the API (made by the Kaggle notebook)
+data/assets.zip       prepared avatars, masks and tops used by the API (made by the Kaggle notebook)
 ```
 
 ## GPU steps (Kaggle)
@@ -57,17 +60,18 @@ Docs: http://127.0.0.1:8000/docs. The first start downloads the model weights fr
 Without a GPU the API runs in CPU mode: 10 sampling steps and one candidate (about 1 to 2 minutes per image).
 The stylist needs about 4 GB of extra memory; start with `STYLIST=0` to turn it off.
 
-To use our fine-tuned weights instead of the official CatVTON checkpoint:
+The API uses our trained weights, `checkpoints/finetuned.pt` (about 200 MB, too large for the repo; download it from
+the Releases page or the Kaggle output). To use the official CatVTON checkpoint instead:
 
 ```bash
-TRYON_WEIGHTS=checkpoints/finetuned.pt uv run fastapi dev app/main.py
+TRYON_WEIGHTS=vitonhd uv run fastapi dev app/main.py
 ```
 
 ## Docker
 
 ```bash
 docker build -t avatar-tryon .
-docker run -p 8000:80 -v ~/.cache/huggingface:/root/.cache/huggingface avatar-tryon
+docker run -p 8000:80 -v ~/.cache/huggingface:/root/.cache/huggingface -v $(pwd)/checkpoints:/code/checkpoints avatar-tryon
 ```
 
 The volume keeps the downloaded weights between runs. Give Docker 12 GB of memory, or 8 GB with `-e STYLIST=0`.
@@ -77,18 +81,18 @@ The volume keeps the downloaded weights between runs. Give Docker 12 GB of memor
 | Method | Path | Description |
 |---|---|---|
 | GET | `/avatars` | available body shapes, skin tones, hair lengths and hair colors |
-| GET | `/garments` | garment catalog |
+| GET | `/garments` | catalog of tops |
 | GET | `/garments/{id}/image` | garment image |
-| POST | `/tryon` | try a catalog garment on an avatar |
-| POST | `/stylist` | describe what you want; get a garment, a styling tip and the try-on |
+| POST | `/tryon` | try a catalog top on an avatar |
+| POST | `/stylist` | describe what you want; get a top, a styling tip and the try-on |
 | GET | `/results/{id}` | view a result |
 
 ```bash
 curl -X POST http://127.0.0.1:8000/tryon -H "Content-Type: application/json" \
-  -d '{"body": "curvy", "skin": "dark", "hair_length": "long", "hair_color": "black", "garment_id": "dress_0"}'
+  -d '{"body": "curvy", "skin": "dark", "hair_length": "long", "hair_color": "black", "garment_id": "top_0"}'
 
 curl -X POST http://127.0.0.1:8000/stylist -H "Content-Type: application/json" \
-  -d '{"request": "a dress for a summer garden wedding", "body": "slim", "skin": "light", "hair_length": "long", "hair_color": "blonde"}'
+  -d '{"request": "a top for a summer garden party", "body": "slim", "skin": "light", "hair_length": "long", "hair_color": "blonde"}'
 ```
 
 Both accept `steps`, `guidance`, `candidates` (Best-of-N) and `seed`.
