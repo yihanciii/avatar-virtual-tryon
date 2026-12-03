@@ -10,8 +10,8 @@ from app.stylist import GarmentGenerator, Stylist
 from app.tryon_model import TryOnPipeline, load_models
 
 DEVICE = "cuda"
-AVATARS = ["slim_light_blonde", "average_medium_black", "curvy_dark_black",
-           "slim_dark_black", "average_light_blonde", "curvy_medium_black"]
+AVATARS = ["slim_light_long_blonde", "average_medium_short_black", "curvy_dark_long_brown",
+           "slim_dark_buzz_black", "average_light_short_red", "curvy_medium_long_black"]
 REQUESTS = ["a dress for a summer garden wedding", "an outfit top for a casual coffee date",
             "something elegant for a winter evening party"]
 
@@ -44,7 +44,7 @@ plt.tight_layout()
 plt.savefig("figures/avatar_grid.png", dpi=150)
 
 # 2. Best-of-N: four seeds and their reward scores
-person, mask = avatar("average_medium_black", "overall")
+person, mask = avatar("average_medium_long_black", "overall")
 candidates = [pipe(person, dress, mask, seed=42 + i) for i in range(4)]
 scores = reward(candidates, dress, mask)
 fig, axes = plt.subplots(1, 4, figsize=(10, 3.6))
@@ -59,7 +59,7 @@ fig, axes = plt.subplots(len(REQUESTS), 2, figsize=(5, 3.4 * len(REQUESTS)))
 for row, request in enumerate(REQUESTS):
     suggestion = stylist.suggest(request)
     garment = generator(suggestion["garment"], seed=row)
-    person, mask = avatar("average_medium_black", suggestion["type"])
+    person, mask = avatar("average_medium_long_black", suggestion["type"])
     show_row(axes[row], [garment, pipe(person, garment, mask)], [suggestion["garment"][:40], request[:40]])
     examples.append({"request": request} | suggestion)
 plt.tight_layout()

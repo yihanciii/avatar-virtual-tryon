@@ -10,18 +10,27 @@ GARMENT_MODEL = "stabilityai/sd-turbo"
 
 SYSTEM_PROMPT = ("You are a fashion stylist. Suggest one garment for the request. Reply in exactly three lines:\n"
                  "Type: dress or top\nGarment: a short product description, under 12 words\nTip: one styling tip")
-GARMENT_PROMPT = "product photo of a {}, front view, laid flat on a plain white background"
+# one worked example: a 0.5B model follows the format far more reliably with it (few-shot prompting)
+EXAMPLE = [{"role": "user", "content": "a dress for a beach party"},
+           {"role": "assistant", "content": "Type: dress\nGarment: turquoise floral sundress with thin straps\n"
+                                            "Tip: add flat sandals and a straw hat"}]
+GARMENT_PROMPT = ("{}, front view on an invisible mannequin, e-commerce product photo, centered, "
+                  "plain white background, no person")
+TOP_WORDS = ["top", "shirt", "blouse", "sweater", "t-shirt", "tee", "jacket", "blazer", "cardigan", "hoodie"]
 
 
-def parse_reply(text):
+def parse_reply(text, request=""):
     fields = {}
     for line in text.splitlines():
         if ":" in line:
             key, value = line.split(":", 1)
             fields[key.strip(" *#-").lower()] = value.strip(" *")  # the LLM sometimes adds markdown
+    # if the format was ignored, fall back to the first sentence and to keywords
+    garment = fields.get("garment") or " ".join(text.split(".")[0].split()[:12]) or request
+    kind = fields.get("type") or garment + " " + request
     return {
-        "type": "upper" if "top" in fields.get("type", "").lower() else "overall",
-        "garment": fields.get("garment", ""),
+        "type": "upper" if any(w in kind.lower() for w in TOP_WORDS) else "overall",
+        "garment": garment,
         "tip": fields.get("tip", ""),
     }
 
@@ -34,14 +43,12 @@ class Stylist:
 
     @torch.no_grad()
     def suggest(self, request):
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": request}]
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}] + EXAMPLE + [{"role": "user", "content": request}]
         inputs = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, return_dict=True,
                                                     return_tensors="pt").to(self.device)
         output = self.llm.generate(**inputs, max_new_tokens=80, do_sample=False)
         reply = self.tokenizer.decode(output[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True)
-        suggestion = parse_reply(reply)
-        suggestion["garment"] = suggestion["garment"] or request
-        return suggestion | {"reply": reply}
+        return parse_reply(reply, request) | {"reply": reply}
 
 
 class GarmentGenerator:

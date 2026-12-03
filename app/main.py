@@ -39,7 +39,8 @@ DEFAULT_CANDIDATES = 4 if DEVICE == "cuda" else 1
 class AvatarChoice(BaseModel):
     body: str = "average"
     skin: str = "medium"
-    hair: str = "black"
+    hair_length: str = "long"
+    hair_color: str = "black"
     steps: int = Field(DEFAULT_STEPS, ge=1, le=50)
     guidance: float = Field(2.5, ge=1.0, le=10.0)
     candidates: int = Field(DEFAULT_CANDIDATES, ge=1, le=4)
@@ -55,7 +56,7 @@ class StylistRequest(AvatarChoice):
 
 
 def run_tryon(choice, garment, cloth_type):
-    avatar_id = f"{choice.body}_{choice.skin}_{choice.hair}"
+    avatar_id = f"{choice.body}_{choice.skin}_{choice.hair_length}_{choice.hair_color}"
     if avatar_id not in avatars:
         raise HTTPException(404, "unknown avatar")
     person = Image.open(f"{DATA}/avatars/{avatar_id}.png")
@@ -79,7 +80,7 @@ def read_root():
 
 @app.get("/avatars")
 def list_avatar_options():
-    return {key: sorted({a[key] for a in avatars.values()}) for key in ["body", "skin", "hair"]}
+    return {key: sorted({a[key] for a in avatars.values()}) for key in ["body", "skin", "hair_length", "hair_color"]}
 
 
 @app.get("/garments")

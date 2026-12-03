@@ -15,9 +15,9 @@ WORKDIR /code
 COPY pyproject.toml uv.lock* /code/
 RUN uv sync
 
-# Copy the application code and the precomputed avatars / garments
+# Copy the application code and the prepared avatars / garments (zipped: data/avatars, data/garments)
 COPY ./app /code/app
-COPY ./data/avatars /code/data/avatars
-COPY ./data/garments /code/data/garments
+COPY ./data/assets.zip /code/data/assets.zip
+RUN python -m zipfile -e /code/data/assets.zip /code
 
 CMD ["uv", "run", "fastapi", "run", "app/main.py", "--port", "80"]

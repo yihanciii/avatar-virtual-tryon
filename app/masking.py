@@ -9,7 +9,7 @@ SEG_MODEL = "mattmdjaga/segformer_b2_clothes"
 # label ids of segformer_b2_clothes
 HEAD = [1, 2, 3, 11]  # hat, hair, sunglasses, face
 UPPER = [4, 7, 14, 15, 17]  # upper clothes, dress, arms, scarf
-OVERALL = [4, 5, 6, 7, 8, 12, 13, 14, 15, 17]  # + skirt, pants, belt, legs
+OVERALL = [4, 5, 6, 7, 8, 12, 13, 17]  # upper clothes, skirt, pants, dress, belt, legs, scarf; arms stay
 
 
 class ClothMasker:

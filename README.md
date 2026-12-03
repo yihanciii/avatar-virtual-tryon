@@ -2,7 +2,7 @@
 
 Applied Generative AI final project. Xiaoxuan Fan (xf2305), Xueying Zhang (xz3505), Yihan Wang (yw4669)
 
-Users pick an avatar (body shape, skin tone, hair color) and a garment, or describe what they want in words,
+Users pick an avatar (body shape, skin tone, hair length and color) and a garment, or describe what they want in words,
 and the API returns an image of that avatar wearing the garment. No personal photo is needed.
 
 | Part | What it does | Course module |
@@ -13,7 +13,7 @@ and the API returns an image of that avatar wearing the garment. No personal pho
 | Sampling ablation | DDIM steps and guidance scale against quality and speed | 8 |
 | Best-of-N with a reward model | Several candidates per request; CLIP similarity between garment and try-on area picks the best | 11 (reward modeling) |
 | AI stylist | A small LLM (Qwen2.5-0.5B-Instruct) turns a text request into a garment; SD-Turbo draws it; the avatar tries it on | 9 (LLMs) |
-| Avatars | Stable Diffusion + ControlNet OpenPose, one shared pose, masks precomputed with SegFormer | 8 |
+| Avatars | 108 front-facing avatars (3 body shapes × 3 skin tones × 3 hair lengths × 4 hair colors), masks precomputed with SegFormer | |
 
 ## Repository
 
@@ -29,25 +29,26 @@ scripts/
   train.py          fine-tuning loop
   evaluate.py       FID, KID, SSIM, LPIPS on 200 held-out pairs (also the VAE upper bound)
   ablation.py       steps, guidance and Best-of-N on 50 pairs
-  make_avatars.py   avatar set (SD + ControlNet)
+  make_avatars.py   resize the avatars in data/avatars_src and precompute their masks
   make_garments.py  garment catalog
   demo.py           avatar grid, Best-of-N and stylist figures
   make_figures.py   loss curve, comparison grid, ablation plot, tables
 notebooks/
   kaggle_gpu.ipynb  runs all GPU steps in order
-data/avatars, data/garments   generated assets used by the API
+data/avatars_src.zip  the 108 source avatars
+data/assets.zip       prepared avatars, masks and garments used by the API (made by the Kaggle notebook)
 ```
 
 ## GPU steps (Kaggle)
 
 Open `notebooks/kaggle_gpu.ipynb` on Kaggle with a T4 GPU and internet on, add the VITON-HD dataset
 ("High Resolution VITON-Zalando Dataset") as input and run all cells (about 4 to 5 hours). If the dataset is
-mounted under a different path, change `--src` in the data cell. Download `outputs.zip` and copy
-`data/avatars`, `data/garments`, `results/*.csv` and `figures/` into this repo.
+mounted under a different path, change `--src` in the data cell. Download `outputs.zip` and `assets.zip`; put `assets.zip` in `data/`.
 
 ## Run the API
 
 ```bash
+python -m zipfile -e data/assets.zip .
 uv sync
 uv run fastapi dev app/main.py
 ```
@@ -75,7 +76,7 @@ The volume keeps the downloaded weights between runs. Give Docker 12 GB of memor
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/avatars` | available body shapes, skin tones and hair colors |
+| GET | `/avatars` | available body shapes, skin tones, hair lengths and hair colors |
 | GET | `/garments` | garment catalog |
 | GET | `/garments/{id}/image` | garment image |
 | POST | `/tryon` | try a catalog garment on an avatar |
@@ -84,10 +85,10 @@ The volume keeps the downloaded weights between runs. Give Docker 12 GB of memor
 
 ```bash
 curl -X POST http://127.0.0.1:8000/tryon -H "Content-Type: application/json" \
-  -d '{"body": "curvy", "skin": "dark", "hair": "black", "garment_id": "dress_0"}'
+  -d '{"body": "curvy", "skin": "dark", "hair_length": "long", "hair_color": "black", "garment_id": "dress_0"}'
 
 curl -X POST http://127.0.0.1:8000/stylist -H "Content-Type: application/json" \
-  -d '{"request": "a dress for a summer garden wedding", "body": "slim", "skin": "light", "hair": "blonde"}'
+  -d '{"request": "a dress for a summer garden wedding", "body": "slim", "skin": "light", "hair_length": "long", "hair_color": "blonde"}'
 ```
 
 Both accept `steps`, `guidance`, `candidates` (Best-of-N) and `seed`.
