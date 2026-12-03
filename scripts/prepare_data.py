@@ -14,7 +14,7 @@ from app.masking import ClothMasker
 from app.tryon_model import fit_garment, fit_person
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--src", default="/kaggle/input/high-resolution-viton-zalando-dataset")
+parser.add_argument("--src", default="/kaggle/input/datasets/marquis03/high-resolution-viton-zalando-dataset")
 parser.add_argument("--out", default="data/vitonhd")
 parser.add_argument("--n_train", type=int, default=2000)
 parser.add_argument("--n_test", type=int, default=200)

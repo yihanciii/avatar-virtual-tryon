@@ -18,7 +18,7 @@ def parse_reply(text):
     for line in text.splitlines():
         if ":" in line:
             key, value = line.split(":", 1)
-            fields[key.strip().lower()] = value.strip()
+            fields[key.strip(" *#-").lower()] = value.strip(" *")  # the LLM sometimes adds markdown
     return {
         "type": "upper" if "top" in fields.get("type", "").lower() else "overall",
         "garment": fields.get("garment", ""),
@@ -41,7 +41,7 @@ class Stylist:
         reply = self.tokenizer.decode(output[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True)
         suggestion = parse_reply(reply)
         suggestion["garment"] = suggestion["garment"] or request
-        return suggestion
+        return suggestion | {"reply": reply}
 
 
 class GarmentGenerator:

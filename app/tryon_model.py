@@ -1,11 +1,13 @@
+import glob
+
 import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image, ImageOps
-from accelerate.utils import load_checkpoint_in_model
 from diffusers import AutoencoderKL, DDIMScheduler, UNet2DConditionModel
 from diffusers.models.attention_processor import AttnProcessor2_0
 from huggingface_hub import snapshot_download
+from safetensors.torch import load_file
 
 BASE_MODEL = "booksforcharlie/stable-diffusion-inpainting"
 VAE_MODEL = "stabilityai/sd-vae-ft-mse"
@@ -14,17 +16,28 @@ CATVTON_VERSIONS = {"mix": "mix-48k-1024", "vitonhd": "vitonhd-16k-512", "dressc
 HEIGHT, WIDTH = 512, 384
 
 
-class SkipAttnProcessor:
+# Both processors are nn.Modules, as in the official CatVTON code. This matters: the official checkpoints
+# store the self-attention layers as one numbered module list, and the processors take up places in it.
+class SkipAttnProcessor(torch.nn.Module):
     """CatVTON has no text prompt, so cross attention is skipped."""
 
-    def __call__(self, attn, hidden_states, *args, **kwargs):
+    def forward(self, attn, hidden_states, *args, **kwargs):
         return hidden_states
+
+
+class SelfAttnProcessor(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.inner = AttnProcessor2_0()
+
+    def forward(self, attn, hidden_states, *args, **kwargs):
+        return self.inner(attn, hidden_states, *args, **kwargs)
 
 
 def remove_cross_attention(unet):
     procs = {}
     for name in unet.attn_processors:
-        procs[name] = AttnProcessor2_0() if name.endswith("attn1.processor") else SkipAttnProcessor()
+        procs[name] = SelfAttnProcessor() if name.endswith("attn1.processor") else SkipAttnProcessor()
     unet.set_attn_processor(procs)
 
 
@@ -40,7 +53,9 @@ def load_attention_weights(unet, weights):
     if weights in CATVTON_VERSIONS:
         sub = CATVTON_VERSIONS[weights]
         folder = snapshot_download(CATVTON_REPO, allow_patterns=f"{sub}/attention/*")
-        load_checkpoint_in_model(self_attention_modules(unet), f"{folder}/{sub}/attention")
+        state = load_file(glob.glob(f"{folder}/{sub}/attention/*.safetensors")[0])
+        result = self_attention_modules(unet).load_state_dict(state, strict=False)
+        assert not result.unexpected_keys, f"checkpoint does not match the UNet: {result.unexpected_keys[:3]}"
     else:
         result = unet.load_state_dict(torch.load(weights, map_location="cpu"), strict=False)
         assert not result.unexpected_keys, f"weights do not match the UNet: {result.unexpected_keys[:3]}"
