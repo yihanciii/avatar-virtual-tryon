@@ -1,5 +1,5 @@
 """Demo figures for the report and slides, all on the avatars:
-our model vs the official CatVTON checkpoint, Best-of-N candidates, and stylist examples."""
+our model vs the official CatVTON checkpoint, then Best-of-N and the stylist with the official weights the app uses."""
 import json
 import os
 
@@ -47,25 +47,25 @@ for row, (avatar_id, top) in enumerate(zip(AVATARS, TOPS)):
 plt.tight_layout()
 plt.savefig("figures/avatar_grid.png", dpi=150)
 
-# 2. Best-of-N with our model: four seeds and their reward scores
+# 2. Best-of-N with the app's weights: four seeds and their reward scores
 garment = Image.open("data/garments/top_0.png")
 mask = Image.open("data/avatars/average_medium_long_black_mask.png")
-candidates = [try_on(ours, "average_medium_long_black", garment, seed=42 + i) for i in range(4)]
+candidates = [try_on(official, "average_medium_long_black", garment, seed=42 + i) for i in range(4)]
 scores = reward(candidates, garment, mask)
 fig, axes = plt.subplots(1, 4, figsize=(10, 3.6))
 show(axes, candidates, [f"reward {s:.3f}" + (" (kept)" if s == max(scores) else "") for s in scores])
 plt.tight_layout()
 plt.savefig("figures/best_of_n.png", dpi=150)
 
-# 3. stylist: request -> LLM suggestion -> generated top -> try-on with our model
-del official
+# 3. stylist: request -> LLM suggestion -> generated top -> try-on with the app's weights
+del ours
 stylist, generator = Stylist(DEVICE), GarmentGenerator(DEVICE)
 examples = []
 fig, axes = plt.subplots(len(REQUESTS), 2, figsize=(5, 3.4 * len(REQUESTS)))
 for row, request in enumerate(REQUESTS):
     suggestion = stylist.suggest(request)
     garment = generator(suggestion["garment"], seed=row, steps=4)
-    show(axes[row], [garment, try_on(ours, "average_medium_long_black", garment)],
+    show(axes[row], [garment, try_on(official, "average_medium_long_black", garment)],
          [suggestion["garment"][:40], request[:40]])
     examples.append({"request": request} | suggestion)
 plt.tight_layout()

@@ -31,8 +31,10 @@ class ClothMasker:
         mask = torch.from_numpy(np.isin(labels, UPPER)).float()
         mask = F.max_pool2d(mask[None, None], 25, stride=1, padding=12)[0, 0].numpy()  # dilate
 
-        # fill each row between its first and last pixel so the old garment shape is not kept
-        for row in mask:
+        # fill each row between its first and last pixel so the old garment shape is not kept,
+        # but only down to the hem: below it the arms hang beside the trousers, which must stay
+        hem = np.where(np.isin(labels, [4, 7]).any(axis=1))[0].max() + 12
+        for row in mask[:hem]:
             idx = np.where(row > 0)[0]
             if len(idx):
                 row[idx[0]:idx[-1] + 1] = 1

@@ -16,7 +16,8 @@ from app.tryon_model import TryOnPipeline, fit_person, load_models
 DATA = "data"
 RESULTS = "outputs"
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-WEIGHTS = os.getenv("TRYON_WEIGHTS", "checkpoints/finetuned.pt")  # our model; "vitonhd" = official CatVTON
+# official CatVTON weights by default; "checkpoints/finetuned.pt" = the model we trained
+WEIGHTS = os.getenv("TRYON_WEIGHTS", "vitonhd")
 USE_STYLIST = os.getenv("STYLIST", "1") == "1"  # the stylist needs about 4 GB more memory
 
 app = FastAPI(title="Avatar Virtual Try-On")

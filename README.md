@@ -60,18 +60,19 @@ Docs: http://127.0.0.1:8000/docs. The first start downloads the model weights fr
 Without a GPU the API runs in CPU mode: 10 sampling steps and one candidate (about 1 to 2 minutes per image).
 The stylist needs about 4 GB of extra memory; start with `STYLIST=0` to turn it off.
 
-The API uses our trained weights, `checkpoints/finetuned.pt` (about 200 MB, too large for the repo; download it from
-the Releases page or the Kaggle output). To use the official CatVTON checkpoint instead:
+The API uses the official CatVTON weights (Chong et al., 2024; downloaded on first start), which generalize better
+to our generated avatars. To use the model we trained instead (`checkpoints/finetuned.pt`, about 200 MB, from the
+Releases page or the Kaggle output):
 
 ```bash
-TRYON_WEIGHTS=vitonhd uv run fastapi dev app/main.py
+TRYON_WEIGHTS=checkpoints/finetuned.pt uv run fastapi dev app/main.py
 ```
 
 ## Docker
 
 ```bash
 docker build -t avatar-tryon .
-docker run -p 8000:80 -v ~/.cache/huggingface:/root/.cache/huggingface -v $(pwd)/checkpoints:/code/checkpoints avatar-tryon
+docker run -p 8000:80 -v ~/.cache/huggingface:/root/.cache/huggingface avatar-tryon
 ```
 
 The volume keeps the downloaded weights between runs. Give Docker 12 GB of memory, or 8 GB with `-e STYLIST=0`.

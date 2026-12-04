@@ -15,8 +15,8 @@ SYSTEM_PROMPT = ("You are a fashion stylist. Suggest one top (shirt, blouse, t-s
 EXAMPLE = [{"role": "user", "content": "something for a beach party"},
            {"role": "assistant", "content": "Garment: white linen short-sleeve shirt with a relaxed fit\n"
                                             "Tip: wear it open over a tank top with light shorts"}]
-GARMENT_PROMPT = ("{}, front view on an invisible mannequin, e-commerce product photo, centered, "
-                  "plain white background, no person")
+GARMENT_PROMPT = ("e-commerce product photo of one {}, the whole garment laid flat with collar, sleeves "
+                  "and hem visible, centered, plain white background")
 
 
 def parse_reply(text, request=""):
