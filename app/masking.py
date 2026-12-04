@@ -26,17 +26,21 @@ class ClothMasker:
         logits = F.interpolate(logits, size=image.size[::-1], mode="bilinear")
         return logits.argmax(dim=1)[0].cpu().numpy()
 
-    def __call__(self, image):
+    def __call__(self, image, keep_shape=False):
+        """keep_shape=True (avatars): a tight mask that follows the body, so the model keeps the body shape
+        instead of guessing it (the VITON-HD models are mostly slim)."""
         labels = self.parse(image.convert("RGB"))
         mask = torch.from_numpy(np.isin(labels, UPPER)).float()
-        mask = F.max_pool2d(mask[None, None], 25, stride=1, padding=12)[0, 0].numpy()  # dilate
+        size = 9 if keep_shape else 25
+        mask = F.max_pool2d(mask[None, None], size, stride=1, padding=size // 2)[0, 0].numpy()  # dilate
 
-        # fill each row between its first and last pixel so the old garment shape is not kept,
-        # but only down to the hem: below it the arms hang beside the trousers, which must stay
-        hem = np.where(np.isin(labels, [4, 7]).any(axis=1))[0].max() + 12
-        for row in mask[:hem]:
-            idx = np.where(row > 0)[0]
-            if len(idx):
-                row[idx[0]:idx[-1] + 1] = 1
+        if not keep_shape:
+            # fill each row between its first and last pixel so the old garment shape is not kept,
+            # but only down to the hem: below it the arms hang beside the trousers, which must stay
+            hem = np.where(np.isin(labels, [4, 7]).any(axis=1))[0].max() + 12
+            for row in mask[:hem]:
+                idx = np.where(row > 0)[0]
+                if len(idx):
+                    row[idx[0]:idx[-1] + 1] = 1
         mask[np.isin(labels, HEAD)] = 0
         return Image.fromarray((mask * 255).astype(np.uint8))

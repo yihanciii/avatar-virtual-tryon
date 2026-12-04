@@ -1,11 +1,13 @@
 """Demo figures for the report and slides, all on the avatars:
-our model vs the official CatVTON checkpoint, then Best-of-N and the stylist with the official weights the app uses."""
+our model vs the official CatVTON checkpoint, then (with the official weights the app uses) Best-of-N,
+the mask and body-shape figures, one top on six avatars, and the stylist."""
 import json
 import os
 
 import matplotlib.pyplot as plt
 from PIL import Image, ImageFilter
 
+from app.masking import ClothMasker
 from app.reward import GarmentReward
 from app.stylist import GarmentGenerator, Stylist
 from app.tryon_model import TryOnPipeline, load_models
@@ -23,9 +25,10 @@ official = TryOnPipeline(*load_models("vitonhd"), device=DEVICE)
 reward = GarmentReward(DEVICE)
 
 
-def try_on(pipe, avatar_id, garment, seed=42):
+def try_on(pipe, avatar_id, garment, seed=42, mask=None):
     person = Image.open(f"data/avatars/{avatar_id}.png").convert("RGB")
-    mask = Image.open(f"data/avatars/{avatar_id}_mask.png").convert("L")
+    if mask is None:
+        mask = Image.open(f"data/avatars/{avatar_id}_mask.png").convert("L")
     result = pipe(person, garment, mask, seed=seed)
     return Image.composite(result, person, mask.filter(ImageFilter.GaussianBlur(5)))  # same as the API
 
@@ -57,7 +60,36 @@ show(axes, candidates, [f"reward {s:.3f}" + (" (kept)" if s == max(scores) else 
 plt.tight_layout()
 plt.savefig("figures/best_of_n.png", dpi=150)
 
-# 3. stylist: request -> LLM suggestion -> generated top -> try-on with the app's weights
+# 3. masks: the loose mask (as for VITON-HD) lets the model guess the body and it slims it down;
+#    the tight avatar mask keeps the body shape
+def overlay(person, mask):
+    red = Image.new("RGB", person.size, (220, 40, 40))
+    return Image.composite(Image.blend(person, red, 0.5), person, mask)
+
+
+masker = ClothMasker(DEVICE)
+garment = Image.open("data/garments/top_2.png")
+fig, axes = plt.subplots(3, 5, figsize=(11, 10.5))
+for row, avatar_id in enumerate(["curvy_dark_long_brown", "curvy_medium_long_black", "curvy_light_short_blonde"]):
+    person = Image.open(f"data/avatars/{avatar_id}.png").convert("RGB")
+    loose, tight = masker(person), masker(person, keep_shape=True)
+    show(axes[row], [person, overlay(person, loose), try_on(official, avatar_id, garment, mask=loose),
+                     overlay(person, tight), try_on(official, avatar_id, garment, mask=tight)],
+         ["avatar", "loose mask", "try-on, loose mask", "tight mask", "try-on, tight mask"])
+plt.tight_layout()
+plt.savefig("figures/mask_body_shape.png", dpi=150)
+
+# 4. one top on six different avatars
+SHOWCASE = ["slim_light_long_blonde", "average_dark_short_black", "curvy_medium_long_brown",
+            "slim_medium_buzz_black", "average_light_long_red", "curvy_dark_short_black"]
+garment = Image.open("data/garments/top_1.png")
+fig, axes = plt.subplots(1, 7, figsize=(16, 3.4))
+show(axes, [garment] + [try_on(official, a, garment) for a in SHOWCASE],
+     ["garment"] + [a.replace("_", " ") for a in SHOWCASE])
+plt.tight_layout()
+plt.savefig("figures/one_top_six_avatars.png", dpi=150)
+
+# 5. stylist: request -> LLM suggestion -> generated top -> try-on with the app's weights
 del ours
 stylist, generator = Stylist(DEVICE), GarmentGenerator(DEVICE)
 examples = []
