@@ -27,8 +27,8 @@ class ClothMasker:
         return logits.argmax(dim=1)[0].cpu().numpy()
 
     def __call__(self, image, keep_shape=False):
-        """keep_shape=True (avatars): a tight mask that follows the body, so the model keeps the body shape
-        instead of guessing it (the VITON-HD models are mostly slim)."""
+        """keep_shape=True gives a tight mask that follows the body. It keeps the body width, but the model was
+        trained on loose masks only and erases the arms with it, so it is used only in the mask figure."""
         labels = self.parse(image.convert("RGB"))
         mask = torch.from_numpy(np.isin(labels, UPPER)).float()
         size = 9 if keep_shape else 25

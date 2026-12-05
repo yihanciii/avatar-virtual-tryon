@@ -2,8 +2,8 @@
 
 The framing (head to thighs, plain background, fitted t-shirt) matches the VITON-HD photos the model was
 trained on. Each image is center-cropped to 3:4 (only background is cut) and resized to 384x512,
-then its garment mask is precomputed. The mask follows the body closely, so the try-on keeps each
-avatar's body shape.
+then its garment mask is precomputed. We use the loose mask the model was trained with: a tight,
+body-shaped mask keeps the body width but is unlike any training mask, and the model then erases the arms.
 """
 import csv
 import json
@@ -25,7 +25,7 @@ if __name__ == "__main__":
         avatar_id = f"{row['body']}_{row['skin']}_{row['hair_length']}_{row['hair_color']}"
         image = fit_person(Image.open(f"{SRC}/{row['image']}"))
         image.save(f"{OUT}/{avatar_id}.png")
-        masker(image, keep_shape=True).save(f"{OUT}/{avatar_id}_mask.png")
+        masker(image).save(f"{OUT}/{avatar_id}_mask.png")
         avatars.append({"id": avatar_id, "body": row["body"], "skin": row["skin"],
                         "hair_length": row["hair_length"], "hair_color": row["hair_color"]})
     json.dump(avatars, open(f"{OUT}/avatars.json", "w"), indent=2)
