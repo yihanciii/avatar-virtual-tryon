@@ -34,7 +34,8 @@ scripts/
   ablation.py       steps, guidance and Best-of-N on 50 pairs
   make_avatars.py   crop and resize the avatars in data/avatars_src and precompute their masks
   make_garments.py  catalog of 12 real VITON-HD tops
-  demo.py           ours vs official on avatars, Best-of-N and stylist figures
+  demo.py           ours vs official on avatars, Best-of-N, mask and stylist figures
+  gallery.py        all 12 tops on 9 avatars (3 body shapes x 3 skin tones)
   make_figures.py   loss curve, comparison grid, ablation plot, tables
 notebooks/
   kaggle_gpu.ipynb  runs all GPU steps in order
