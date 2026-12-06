@@ -46,7 +46,7 @@ for row, (avatar_id, top) in enumerate(zip(AVATARS, TOPS)):
     garment = Image.open(f"data/garments/{top}.png")
     person = Image.open(f"data/avatars/{avatar_id}.png")
     show(axes[row], [person, garment, try_on(ours, avatar_id, garment), try_on(official, avatar_id, garment)],
-         [avatar_id.replace("_", " "), top, "ours", "official CatVTON"])
+         [avatar_id.replace("_", " "), top, "Trained samples", "Full-scale CatVTON"])
 plt.tight_layout()
 plt.savefig("figures/avatar_grid.png", dpi=150)
 

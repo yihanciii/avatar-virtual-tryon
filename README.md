@@ -34,7 +34,7 @@ scripts/
   ablation.py       steps, guidance and Best-of-N on 50 pairs
   make_avatars.py   crop and resize the avatars in data/avatars_src and precompute their masks
   make_garments.py  catalog of 12 real VITON-HD tops
-  demo.py           ours vs official on avatars, Best-of-N, mask and stylist figures
+  demo.py           our model vs full-scale CatVTON on avatars, Best-of-N, mask and stylist figures
   gallery.py        all 12 tops on 9 avatars (3 body shapes x 3 skin tones)
   make_figures.py   loss curve, comparison grid, ablation plot, tables
 notebooks/
@@ -45,9 +45,26 @@ data/assets.zip       prepared avatars, masks and tops used by the API (made by 
 
 ## GPU steps (Kaggle)
 
-Open `notebooks/kaggle_gpu.ipynb` on Kaggle with a T4 GPU and internet on, add the VITON-HD dataset
-("High Resolution VITON-Zalando Dataset") as input and run all cells (about 4 to 5 hours). If the dataset is
-mounted under a different path, change `--src` in the data cell. Download `outputs.zip` and `assets.zip`; put `assets.zip` in `data/`.
+`notebooks/kaggle_gpu.ipynb` runs the whole project end to end and produces every result and figure in the report
+and slides. Open it on Kaggle with a T4 GPU and internet on, add the VITON-HD dataset uploaded by marquis03
+(`high-resolution-viton-zalando-dataset`) as input and run all cells (about 5 to 6 hours). If the dataset is mounted
+under a different path, change `--src` in the data cell. Download `outputs.zip` and `assets.zip`; put `assets.zip`
+in `data/`.
+
+| Output | Made by | Shows |
+|---|---|---|
+| `results/metrics.csv` | `evaluate.py` | FID, KID, SSIM, LPIPS of the four models |
+| `results/ablation.csv`, `figures/ablation.png` | `ablation.py`, `make_figures.py` | steps, guidance and Best-of-N |
+| `figures/loss_curve.png`, `figures/comparison.png` | `make_figures.py` | training loss; four test pairs, all models |
+| `figures/avatar_grid.png` | `demo.py` | our model vs full-scale CatVTON on six avatars |
+| `figures/best_of_n.png` | `demo.py` | four candidates and their rewards |
+| `figures/mask_body_shape.png` | `demo.py` | loose vs tight mask on fuller avatars |
+| `figures/one_top_six_avatars.png` | `demo.py` | one top on six avatars |
+| `figures/stylist_demo.png`, `.json` | `demo.py` | three stylist requests |
+| `gallery/` | `gallery.py` | all 12 tops on 9 avatars |
+
+The figures in the report's development-history section come from earlier runs with the bugs described there
+(see the commit history); the final code does not reproduce those bugs.
 
 ## Run the API
 
@@ -101,12 +118,18 @@ Both accept `steps`, `guidance`, `candidates` (Best-of-N) and `seed`.
 
 ## Results
 
+200 held-out VITON-HD pairs, 30 DDIM steps, guidance 2.5. "Trained samples" is the model we trained;
+"Full-scale CatVTON" is the authors' released checkpoint, which we did not train.
+
 | Model | FID ↓ | KID ↓ | SSIM ↑ | LPIPS ↓ |
 |---|---|---|---|---|
-| SD inpainting, no try-on training | | | | |
-| Ours (2,000 steps) | | | | |
-| Official CatVTON VITON-HD (reference) | | | | |
-| VAE reconstruction (upper bound) | | | | |
+| SD inpainting, no try-on training | 123.6 | 0.071 | 0.770 | 0.341 |
+| Trained samples (ours, 2,000 steps) | 41.4 | 0.004 | 0.786 | 0.176 |
+| Full-scale CatVTON (reference) | 43.0 | 0.008 | 0.800 | 0.192 |
+| VAE reconstruction (upper bound) | 5.6 | 0.000 | 0.936 | 0.017 |
+
+On the generated avatars, full-scale CatVTON reproduces all six test tops and our model three, so the app serves the
+full-scale weights by default.
 
 ## References
 

@@ -21,7 +21,7 @@ plt.savefig("figures/loss_curve.png", dpi=150)
 
 # side-by-side comparison
 names = open("data/vitonhd/test.txt").read().split()[:4]
-columns = ["person", "garment"] + MODELS
+columns = ["person", "garment", "baseline", "Trained samples", "Full-scale CatVTON"]
 fig, axes = plt.subplots(len(names), len(columns), figsize=(2.2 * len(columns), 2.9 * len(names)))
 for i, name in enumerate(names):
     images = [f"data/vitonhd/test/image/{name}", f"data/vitonhd/test/cloth/{name}"]
