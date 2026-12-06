@@ -1,7 +1,5 @@
 # Avatar Virtual Try-On
 
-Applied Generative AI final project. Xiaoxuan Fan (xf2305), Xueying Zhang (xz3505), Yihan Wang (yw4669)
-
 Users pick an avatar (body shape, skin tone, hair length and color) and a top, or describe what they want in words,
 and the API returns an image of that avatar wearing it. No personal photo is needed.
 
