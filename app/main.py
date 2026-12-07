@@ -4,7 +4,7 @@ import threading
 import uuid
 
 import torch
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, ImageFilter
 from pydantic import BaseModel, Field
@@ -102,6 +102,20 @@ def try_on(request: TryOnRequest):
         raise HTTPException(404, "unknown garment")
     garment = Image.open(f"{DATA}/garments/{request.garment_id}.png")
     return run_tryon(request, garment) | {"garment": request.garment_id}
+
+
+@app.post("/tryon/upload")
+def try_on_upload(garment: UploadFile = File(...), body: str = Form("average"), skin: str = Form("medium"),
+                  hair_length: str = Form("long"), hair_color: str = Form("black"),
+                  steps: int = Form(DEFAULT_STEPS, ge=1, le=50), guidance: float = Form(2.5, ge=1.0, le=10.0),
+                  candidates: int = Form(DEFAULT_CANDIDATES, ge=1, le=4), seed: int = Form(42)):
+    # best with a flat-lay photo of a top on a white background, like the catalog images
+    choice = AvatarChoice(body=body, skin=skin, hair_length=hair_length, hair_color=hair_color,
+                          steps=steps, guidance=guidance, candidates=candidates, seed=seed)
+    image = Image.open(garment.file).convert("RGB")
+    result = run_tryon(choice, image)
+    image.save(f"{RESULTS}/{result['result_id']}_garment.png")
+    return result | {"garment": garment.filename, "garment_url": f"/results/{result['result_id']}_garment"}
 
 
 @app.post("/stylist")

@@ -1,5 +1,7 @@
 # Avatar Virtual Try-On
 
+Applied Generative AI final project. Xiaoxuan Fan (xf2305), Xueying Zhang (xz3505), Yihan Wang (yw4669)
+
 Users pick an avatar (body shape, skin tone, hair length and color) and a top, or describe what they want in words,
 and the API returns an image of that avatar wearing it. No personal photo is needed.
 
@@ -101,6 +103,7 @@ The volume keeps the downloaded weights between runs. Give Docker 12 GB of memor
 | GET | `/garments` | catalog of tops |
 | GET | `/garments/{id}/image` | garment image |
 | POST | `/tryon` | try a catalog top on an avatar |
+| POST | `/tryon/upload` | upload your own top (flat-lay photo, white background works best) |
 | POST | `/stylist` | describe what you want; get a top, a styling tip and the try-on |
 | GET | `/results/{id}` | view a result |
 
@@ -108,11 +111,14 @@ The volume keeps the downloaded weights between runs. Give Docker 12 GB of memor
 curl -X POST http://127.0.0.1:8000/tryon -H "Content-Type: application/json" \
   -d '{"body": "curvy", "skin": "dark", "hair_length": "long", "hair_color": "black", "garment_id": "top_0"}'
 
+curl -X POST http://127.0.0.1:8000/tryon/upload \
+  -F "body=average" -F "skin=light" -F "hair_length=short" -F "hair_color=blonde" -F "garment=@my_top.jpg"
+
 curl -X POST http://127.0.0.1:8000/stylist -H "Content-Type: application/json" \
   -d '{"request": "a top for a summer garden party", "body": "slim", "skin": "light", "hair_length": "long", "hair_color": "blonde"}'
 ```
 
-Both accept `steps`, `guidance`, `candidates` (Best-of-N) and `seed`.
+All three accept `steps`, `guidance`, `candidates` (Best-of-N) and `seed`.
 
 ## Results
 
